@@ -1,0 +1,33 @@
+{
+  "ichika": { "tag": "hoshino ichika (project sekai)", "desc": "black hair, blue eyes", "unit": "Leo/need" },
+  "saki": { "tag": "tenma saki (project sekai)", "desc": "blonde hair, pink eyes", "unit": "Leo/need" },
+  "honami": { "tag": "mochizuki honami (project sekai)", "desc": "light brown hair, blue eyes", "unit": "Leo/need" },
+  "shiho": { "tag": "hinomori shiho (project sekai)", "desc": "light grey hair, green eyes", "unit": "Leo/need" },
+
+  "minori": { "tag": "hanasato minori (project sekai)", "unit": "MORE MORE JUMP!" },
+  "haruka": { "tag": "kiritani haruka (project sekai)", "unit": "MORE MORE JUMP!" },
+  "airi": { "tag": "momoi airi (project sekai)", "unit": "MORE MORE JUMP!" },
+  "shizuku": { "tag": "hinomori shizuku (project sekai)", "unit": "MORE MORE JUMP!" },
+
+  "kohane": { "tag": "azusawa kohane (project sekai)", "unit": "Vivid BAD SQUAD" },
+  "an": { "tag": "shiraishi an (project sekai)", "unit": "Vivid BAD SQUAD" },
+  "akito": { "tag": "shinonome akito (project sekai)", "unit": "Vivid BAD SQUAD" },
+  "touya": { "tag": "aoyagi touya (project sekai)", "unit": "Vivid BAD SQUAD" },
+
+  "tsukasa": { "tag": "tenma tsukasa (project sekai)", "unit": "Wonderlands x Showtime" },
+  "emu": { "tag": "otori emu (project sekai)", "unit": "Wonderlands x Showtime" },
+  "nene": { "tag": "kusanagi nene (project sekai)", "unit": "Wonderlands x Showtime" },
+  "rui": { "tag": "kamishiro rui (project sekai)", "unit": "Wonderlands x Showtime" },
+
+  "kanade": { "tag": "yoisaki kanade (project sekai)", "unit": "Nightcord at 25:00" },
+  "mafuyu": { "tag": "asahina mafuyu (project sekai)", "unit": "Nightcord at 25:00" },
+  "ena": { "tag": "shinonome ena (project sekai)", "unit": "Nightcord at 25:00" },
+  "mizuki": { "tag": "akiyama mizuki (project sekai)", "unit": "Nightcord at 25:00" },
+
+  "miku": { "tag": "hatsune miku (project sekai)", "unit": "VIRTUAL SINGER" },
+  "rin": { "tag": "kagamine rin (project sekai)", "unit": "VIRTUAL SINGER" },
+  "len": { "tag": "kagamine len (project sekai)", "unit": "VIRTUAL SINGER" },
+  "luka": { "tag": "megurine luka (project sekai)", "unit": "VIRTUAL SINGER" },
+  "meiko": { "tag": "meiko (project sekai)", "unit": "VIRTUAL SINGER" },
+  "kaito": { "tag": "kaito (project sekai)", "unit": "VIRTUAL SINGER" }
+}

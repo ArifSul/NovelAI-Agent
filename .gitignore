@@ -1,0 +1,12 @@
+node_modules/
+.env
+.env.local
+output/
+*.log
+__pycache__/
+*.pyc
+.commandcode/
+err.txt
+err_raw.txt
+out.txt
+x.startsWith*
