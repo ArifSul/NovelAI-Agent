@@ -17,13 +17,24 @@ export function buildReferenceParams(references = []) {
   return {
     director_reference_images: references.map((ref) => ref.image),
     director_reference_descriptions: references.map((ref) => ({
-      caption: { base_caption: ref.type, char_captions: [] },
+      caption: { base_caption: referenceCaption(ref), char_captions: [] },
       legacy_uc: false,
     })),
     director_reference_strength_values: references.map((ref) => ref.strength),
     director_reference_secondary_strength_values: references.map((ref) => 1 - ref.fidelity),
     director_reference_information_extracted: references.map(() => 1.0),
   };
+}
+
+// Caption yang dikirim untuk satu reference. Checkbox "Prefer same outfit"
+// di web UI V5 dikodekan lewat caption: karakter + same outfit menjadi
+// "character_mainoutfit"; tanpa itu caption tetap tipe slotnya ("character",
+// "style", "outfit"). Pemetaan mengikuti implementasi community ComfyUI_RS
+// untuk checkbox V5 (resolveReferences sudah menjamin sameOutfit hanya
+// ter-set pada model V5 dan slot karakter).
+function referenceCaption(ref) {
+  if (ref.type === "character" && ref.sameOutfit) return "character_mainoutfit";
+  return ref.type;
 }
 
 export class NovelAIClient {

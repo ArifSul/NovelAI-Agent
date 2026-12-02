@@ -95,6 +95,7 @@ node src/cli.js image "1girl, street" --style-ref style.png --outfit-ref outfit.
 | `--char-ref-fidelity <0-1>` | character reference fidelity | `--ref-fidelity` |
 | `--style-ref-fidelity <0-1>` | style reference fidelity | `--ref-fidelity` |
 | `--outfit-ref-fidelity <0-1>` | outfit reference fidelity | `--ref-fidelity` |
+| `--char-ref-same-outfit` | character reference keeps the outfit from the reference image ("Prefer same outfit", V5 only) | off |
 
 These can also be set via env: `NOVELAI_REF_STRENGTH`, `NOVELAI_REF_FIDELITY`.
 
@@ -103,6 +104,7 @@ Notes:
 - Web UI strength values (slider 0–5) map to the API (0–1) by dividing by 5 — e.g. Outfit 2.8 in the UI ≈ `--ref-strength 0.56`, Style 2.0 ≈ `0.4`.
 - `--ref-fidelity` defaults to 1 for V5 models (the V5 API only accepts fidelity 1) and 0.5 for other models; the CLI rejects non-1 fidelity on V5 early, before sending the request.
 - The `outfit` type is sent as `base_caption: "outfit"` and has been verified accepted by the V5 API (Dec 2026); the public API docs only list `character`/`style`/`character&style`.
+- `--char-ref-same-outfit` mirrors the web UI's "Prefer same outfit" checkbox (V5 only, Character Reference only; in the UI it defaults off for Character Reference and on for Character & Style). With the flag, the character slot is sent as `base_caption: "character_mainoutfit"` so the outfit in the reference image carries over; without it the caption stays `"character"`. The flag requires `--char-ref` and a V5 model — the CLI rejects it early otherwise.
 - Cost: each reference costs 5 Anlas (1 reference = 5, 2 = 10, etc.).
 
 ## Prompt mode: direct vs engineered
@@ -234,7 +236,7 @@ Active text models: `glm-4-6` (default) and `xialong-v1`, via an OpenAI-compatib
 
 ```
 src/cli.js         argument parsing + image/text/chat/chara sheet commands
-src/references.js  Precise Reference resolution (strength/fidelity, slots, V5 fidelity rules)
+src/references.js  Precise Reference resolution (strength/fidelity, slots, V5 fidelity + same-outfit rules)
 characters.json    character alias map -> full tags
 styles/art-style.txt    art style for `image`
 styles/sheet-style.txt  compact art style for `chara sheet`

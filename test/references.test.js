@@ -143,3 +143,52 @@ test("resolveReferences tanpa timpaan memakai global untuk semua slot", () => {
     ],
   );
 });
+
+test("buildReferenceParams karakter + sameOutfit memakai caption character_mainoutfit", () => {
+  const params = buildReferenceParams([
+    { image: fakeImage("a"), type: "character", strength: 0.6, fidelity: 1, sameOutfit: true },
+    { image: fakeImage("b"), type: "character", strength: 0.6, fidelity: 1, sameOutfit: false },
+    { image: fakeImage("c"), type: "style", strength: 0.4, fidelity: 1, sameOutfit: true },
+  ]);
+  assert.deepEqual(
+    params.director_reference_descriptions.map((d) => d.caption.base_caption),
+    ["character_mainoutfit", "character", "style"],
+  );
+});
+
+test("resolveReferences --char-ref-same-outfit hanya untuk slot karakter di V5", () => {
+  const on = resolveReferences(
+    { "char-ref": charRef, "char-ref-same-outfit": true },
+    "nai-diffusion-5-full",
+  );
+  assert.equal(on.length, 1);
+  assert.equal(on[0].sameOutfit, true);
+
+  const off = resolveReferences({ "char-ref": charRef }, "nai-diffusion-5-full");
+  assert.equal(off[0].sameOutfit, false);
+
+  const offString = resolveReferences(
+    { "char-ref": charRef, "char-ref-same-outfit": "false" },
+    "nai-diffusion-5-full",
+  );
+  assert.equal(offString[0].sameOutfit, false);
+});
+
+test("resolveReferences menolak same-outfit tanpa char-ref atau di luar V5", () => {
+  assert.throws(
+    () =>
+      resolveReferences(
+        { "style-ref": styleRef, "char-ref-same-outfit": true },
+        "nai-diffusion-5-full",
+      ),
+    /butuh --char-ref/,
+  );
+  assert.throws(
+    () =>
+      resolveReferences(
+        { "char-ref": charRef, "char-ref-same-outfit": true },
+        "nai-diffusion-4-5-full",
+      ),
+    /hanya didukung model V5/,
+  );
+});

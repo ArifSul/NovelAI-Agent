@@ -172,6 +172,7 @@ Opsi image:
   --char-ref-fidelity <0-1> Fidelity reference karakter (default: --ref-fidelity)
   --style-ref-fidelity <0-1> Fidelity reference gaya (default: --ref-fidelity)
   --outfit-ref-fidelity <0-1> Fidelity reference outfit (default: --ref-fidelity)
+  --char-ref-same-outfit  Pakai outfit dari gambar referensi karakter / "Prefer same outfit" (V5, default: mati)
   --out <file>        File tujuan (default: output/image-<waktu>.png)
 
 Mode prompt:
@@ -376,6 +377,10 @@ async function chatCommand({ flags }) {
   }
 }
 
+function describeReference(ref) {
+  return `${ref.type} (${ref.strength}/${ref.fidelity}${ref.sameOutfit ? ", same-outfit" : ""})`;
+}
+
 async function imageCommand({ flags, positional }) {
   const input = positional.join(" ").trim();
   if (!input) {
@@ -461,7 +466,7 @@ async function imageCommand({ flags, positional }) {
   }
   if (references.length > 0) {
     console.log(
-      `Reference: ${references.map((ref) => `${ref.type} (${ref.strength}/${ref.fidelity})`).join(", ")}`,
+      `Reference: ${references.map((ref) => describeReference(ref)).join(", ")}`,
     );
   }
 
@@ -500,7 +505,7 @@ async function renderImages(client, { flags, basePath, ...options }) {
   console.log(`Model: ${options.model} | seed: ${options.seed} | ${options.width}x${options.height}`);
   if (options.references?.length > 0) {
     console.log(
-      `Reference: ${options.references.map((ref) => `${ref.type} (${ref.strength}/${ref.fidelity})`).join(", ")}`,
+      `Reference: ${options.references.map((ref) => describeReference(ref)).join(", ")}`,
     );
   }
   console.log(

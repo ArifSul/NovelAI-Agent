@@ -7,6 +7,13 @@ import path from "node:path";
 // Tiap slot bisa ditimpa sendiri lewat `--<slot>-strength` / `--<slot>-fidelity`
 // (mis. `--outfit-ref-strength 0.7 --style-ref-strength 0.4`).
 // Tanpa timpaan per slot, nilai global yang dipakai.
+//
+// `--char-ref-same-outfit` adalah checkbox "Prefer same outfit" di web UI V5
+// untuk slot karakter (default mati di UI untuk Character Reference):
+// bila menyala, outfit yang dipakai karakter di gambar referensi ikut terbawa.
+// Di API ini dikodekan lewat base_caption "character_mainoutfit"
+// (pemetaan mengikuti implementasi community ComfyUI_RS untuk checkbox V5);
+// tanpa flag, caption tetap "character". Hanya V5, hanya slot karakter.
 export const DEFAULT_REF_STRENGTH = 0.6;
 export const DEFAULT_REF_FIDELITY = 0.5;
 // API V5 hanya menerima fidelity 1 (director_reference_secondary_strength_values
@@ -53,6 +60,13 @@ function checkRange(name, value) {
   if (value < 0 || value > 1) throw new Error(`--${name} harus antara 0 dan 1.`);
 }
 
+function readBoolFlag(flags, name) {
+  const value = flags[name];
+  if (value === undefined || value === "false") return false;
+  if (value === true || value === "true") return true;
+  throw new Error(`Nilai --${name} harus "true" atau "false", bukan "${value}".`);
+}
+
 function loadReferenceImage(value, flagName) {
   const file = path.resolve(process.cwd(), String(value));
   if (!fs.existsSync(file)) throw new Error(`File reference --${flagName} tidak ditemukan: ${file}`);
@@ -80,6 +94,15 @@ export function resolveReferences(flags, model) {
   checkRange("ref-strength", defaultStrength);
   checkRange("ref-fidelity", defaultFidelity);
 
+  // Prefer same outfit: hanya slot karakter, hanya model V5.
+  const sameOutfit = readBoolFlag(flags, "char-ref-same-outfit");
+  if (sameOutfit && flags["char-ref"] === undefined) {
+    throw new Error("Opsi --char-ref-same-outfit butuh --char-ref.");
+  }
+  if (sameOutfit && !isV5Model(model)) {
+    throw new Error(`Prefer same outfit hanya didukung model V5 (model yang dipakai: ${model}).`);
+  }
+
   const references = [];
   for (const [flagName, type] of REFERENCE_SLOTS) {
     const value = flags[flagName];
@@ -94,7 +117,13 @@ export function resolveReferences(flags, model) {
         `Model ${model} hanya mendukung fidelity 1 untuk reference (slot ${type} memakai ${fidelity}); API menolak nilai lain.`,
       );
     }
-    references.push({ image: loadReferenceImage(value, flagName), type, strength, fidelity });
+    references.push({
+      image: loadReferenceImage(value, flagName),
+      type,
+      strength,
+      fidelity,
+      sameOutfit: type === "character" && sameOutfit,
+    });
   }
   return references;
 }
