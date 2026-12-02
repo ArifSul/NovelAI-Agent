@@ -75,8 +75,11 @@ node src/cli.js image "1girl, street, night" --char-ref akito-clean.png
 # Tiga slot sekaligus: karakter + gaya + outfit
 node src/cli.js image "1girl, stage, singing" --char-ref akito-clean.png --style-ref style.png --outfit-ref outfit.png
 
-# Atur kekuatan dan fidelity (0-1, berlaku untuk semua slot)
-node src/cli.js image "1girl, street" --char-ref akito-clean.png --ref-strength 0.56 --ref-fidelity 0.75
+# Kekuatan/fidelity global (0-1, berlaku untuk semua slot)
+node src/cli.js image "1girl, street" --char-ref akito-clean.png --ref-strength 0.56 --ref-fidelity 1
+
+# Kekuatan tiap slot bisa beda (timpaan per slot menang atas global)
+node src/cli.js image "1girl, street" --style-ref style.png --outfit-ref outfit.png --ref-strength 0.4 --outfit-ref-strength 0.7 --ref-fidelity 1
 ```
 
 | Opsi | Arti | Default |
@@ -85,16 +88,22 @@ node src/cli.js image "1girl, street" --char-ref akito-clean.png --ref-strength 
 | `--style-ref <file>` | gambar referensi gaya | – |
 | `--outfit-ref <file>` | gambar referensi outfit | – |
 | `--ref-strength <0-1>` | kekuatan reference (`director_reference_strength_values`) | `0.6` |
-| `--ref-fidelity <0-1>` | fidelity reference (dikirim sebagai `1 - fidelity`) | `0.5` |
+| `--ref-fidelity <0-1>` | fidelity reference (dikirim sebagai `1 - fidelity`) | `0.5` (1 untuk V5) |
+| `--char-ref-strength <0-1>` | kekuatan reference karakter | `--ref-strength` |
+| `--style-ref-strength <0-1>` | kekuatan reference gaya | `--ref-strength` |
+| `--outfit-ref-strength <0-1>` | kekuatan reference outfit | `--ref-strength` |
+| `--char-ref-fidelity <0-1>` | fidelity reference karakter | `--ref-fidelity` |
+| `--style-ref-fidelity <0-1>` | fidelity reference gaya | `--ref-fidelity` |
+| `--outfit-ref-fidelity <0-1>` | fidelity reference outfit | `--ref-fidelity` |
 
 Bisa juga diset lewat env: `NOVELAI_REF_STRENGTH`, `NOVELAI_REF_FIDELITY`.
 
 Catatan:
 - File harus gambar (`.png`, `.jpg`, `.jpeg`, `.webp`); dibaca lalu dikirim base64 apa adanya.
 - Nilai strength web UI (slider 0–5) dikonversi ke API (0–1) dengan dibagi 5 — mis. Outfit 2.8 di UI ≈ `--ref-strength 0.56`, Style 2.0 ≈ `0.4`.
-- Tipe `outfit` dikirim sebagai `base_caption: "outfit"`; dokumentasi API publik hanya
-  mencantumkan `character`/`style`/`character&style`, jadi kalau API menolak tipe
-  `outfit`, ganti slot outfit ke tipe `character` (tetap mengekstrak pakaian).
+- Default `--ref-fidelity` adalah 1 untuk model V5 (API V5 hanya menerima fidelity 1) dan 0.5 untuk model lain; CLI menolak lebih awal bila fidelity bukan 1 dipakai dengan V5.
+- Tipe `outfit` dikirim sebagai `base_caption: "outfit"` dan sudah diverifikasi diterima API V5 (Des 2026); dokumentasi API publik hanya mencantumkan `character`/`style`/`character&style`.
+- Biaya: tiap reference memakai 5 Anlas (1 reference = 5, 2 = 10, dst).
 
 ## Mode prompt: direct vs engineered
 

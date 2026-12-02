@@ -1,8 +1,33 @@
-import { test } from "node:test";
+import { test, after } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { buildReferenceParams } from "../src/client.js";
+import { resolveReferences } from "../src/references.js";
 
 const fakeImage = (label) => Buffer.from(label).toString("base64");
+
+// File gambar 1x1 untuk resolveReferences (hanya dibaca lalu di-base64).
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "nai-refs-"));
+const onePxPng = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
+const refFile = (name) => {
+  const file = path.join(tmpDir, name);
+  fs.writeFileSync(file, onePxPng);
+  return file;
+};
+const styleRef = refFile("style.png");
+const outfitRef = refFile("outfit.png");
+const charRef = refFile("char.png");
+
+after(() => fs.rmSync(tmpDir, { recursive: true, force: true }));
+
+// Env global jangan bocor ke test ini.
+delete process.env.NOVELAI_REF_STRENGTH;
+delete process.env.NOVELAI_REF_FIDELITY;
 
 test("buildReferenceParams tanpa reference menghasilkan objek kosong", () => {
   assert.deepEqual(buildReferenceParams([]), {});
@@ -36,4 +61,85 @@ test("buildReferenceParams tiga slot menjaga urutan dan hitung secondary dari fi
   assert.deepEqual(params.director_reference_secondary_strength_values, [0.25, 0.25, 0.5]);
   assert.deepEqual(params.director_reference_information_extracted, [1.0, 1.0, 1.0]);
   assert.equal(params.director_reference_images.length, 3);
+});
+
+test("resolveReferences memakai strength/fidelity per slot, fallback ke global", () => {
+  const refs = resolveReferences(
+    {
+      "style-ref": styleRef,
+      "outfit-ref": outfitRef,
+      "ref-strength": "0.6",
+      "ref-fidelity": "1",
+      "style-ref-strength": "0.4",
+      "outfit-ref-strength": "0.7",
+    },
+    "nai-diffusion-5-full",
+  );
+  // Urutan mengikuti REFERENCE_SLOTS: character, style, outfit.
+  assert.deepEqual(
+    refs.map((r) => [r.type, r.strength, r.fidelity]),
+    [
+      ["style", 0.4, 1],
+      ["outfit", 0.7, 1],
+    ],
+  );
+  assert.equal(refs[0].image, onePxPng.toString("base64"));
+});
+
+test("resolveReferences default fidelity 1 untuk V5, 0.5 untuk non-V5", () => {
+  const v5 = resolveReferences({ "outfit-ref": outfitRef }, "nai-diffusion-5-full");
+  assert.equal(v5[0].fidelity, 1);
+  const v45 = resolveReferences({ "outfit-ref": outfitRef }, "nai-diffusion-4-5-full");
+  assert.equal(v45[0].fidelity, 0.5);
+});
+
+test("resolveReferences menolak fidelity bukan 1 untuk V5", () => {
+  assert.throws(
+    () =>
+      resolveReferences(
+        { "outfit-ref": outfitRef, "ref-fidelity": "0.5" },
+        "nai-diffusion-5-full",
+      ),
+    /fidelity 1/,
+  );
+  assert.throws(
+    () =>
+      resolveReferences(
+        { "outfit-ref": outfitRef, "outfit-ref-fidelity": "0.5" },
+        "nai-diffusion-5-full",
+      ),
+    /fidelity 1/,
+  );
+});
+
+test("resolveReferences menolak strength per slot di luar 0-1", () => {
+  assert.throws(
+    () =>
+      resolveReferences(
+        { "outfit-ref": outfitRef, "outfit-ref-strength": "1.5", "ref-fidelity": "1" },
+        "nai-diffusion-5-full",
+      ),
+    /antara 0 dan 1/,
+  );
+});
+
+test("resolveReferences tanpa timpaan memakai global untuk semua slot", () => {
+  const refs = resolveReferences(
+    {
+      "char-ref": charRef,
+      "style-ref": styleRef,
+      "outfit-ref": outfitRef,
+      "ref-strength": "0.56",
+      "ref-fidelity": "1",
+    },
+    "nai-diffusion-5-full",
+  );
+  assert.deepEqual(
+    refs.map((r) => [r.type, r.strength, r.fidelity]),
+    [
+      ["character", 0.56, 1],
+      ["style", 0.56, 1],
+      ["outfit", 0.56, 1],
+    ],
+  );
 });

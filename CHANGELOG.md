@@ -14,8 +14,11 @@ dan versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
   `director_reference_secondary_strength_values`,
   `director_reference_information_extracted`) ke API. `--ref-strength`
   (default 0.6) dan `--ref-fidelity` (default 0.5, dikirim sebagai
-  `1 - fidelity`) berlaku untuk semua slot; bisa juga via env
-  `NOVELAI_REF_STRENGTH` / `NOVELAI_REF_FIDELITY`. Hanya model V4.5/V5
+  `1 - fidelity`) berlaku untuk semua slot, tapi tiap slot bisa ditimpa
+  sendiri (`--<slot>-strength` / `--<slot>-fidelity`, mis.
+  `--outfit-ref-strength 0.7 --style-ref-strength 0.4`); bisa juga via env
+  `NOVELAI_REF_STRENGTH` / `NOVELAI_REF_FIDELITY`. Log `Reference:` kini
+  menampilkan strength/fidelity tiap slot. Hanya model V4.5/V5
   (peringatan bila model lain). Test: `test/references.test.js`.
 - Mode prompt gambar `--mode direct|engineered` (alias `--engineered`).
   - `engineered` mengubah deskripsi bebas (Indonesia) menjadi tag Danbooru
@@ -44,6 +47,12 @@ dan versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 - Helper `stripSheetConflicts` kini memakai `stripPromptTags` bersama.
 
 ### Perbaikan
+- Default `--ref-fidelity` kini 1 untuk model V5 (API V5 hanya menerima
+  fidelity 1; default lama 0.5 selalu ditolak 400) dan CLI menolak lebih awal
+  bila fidelity bukan 1 dipakai dengan V5, sebelum request dikirim.
+- Logika reference dipindah dari `src/cli.js` ke `src/references.js`
+  (`resolveReferences`, plus `defaultFidelityForModel` / `isV5Model`);
+  test `test/references.test.js` kini 8 test (3 lama + 5 baru).
 - Tidak ada lagi duplikasi entri `characters.json` di bagian Struktur README.
 
 ### Internal

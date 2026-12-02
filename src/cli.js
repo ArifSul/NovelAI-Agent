@@ -7,6 +7,7 @@ import { spawn } from "node:child_process";
 import { loadEnv } from "./env.js";
 import { NovelAIClient } from "./client.js";
 import { unzip } from "./zip.js";
+import { resolveReferences } from "./references.js";
 
 const VERSION = "0.1.0";
 const DEFAULT_MODEL = "glm-4-6";
@@ -14,14 +15,6 @@ const DEFAULT_IMAGE_MODEL = "nai-diffusion-5-full";
 const DEFAULT_STYLE_FILE = "styles/art-style.txt";
 const DEFAULT_SHEET_STYLE_FILE = "styles/sheet-style.txt";
 const DEFAULT_OUTPUT_DIR = "output";
-const DEFAULT_REF_STRENGTH = 0.6;
-const DEFAULT_REF_FIDELITY = 0.5;
-const REFERENCE_SLOTS = [
-  ["char-ref", "character"],
-  ["style-ref", "style"],
-  ["outfit-ref", "outfit"],
-];
-const REFERENCE_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".webp"]);
 const SIZE_PRESETS = {
   portrait: [832, 1216],
   landscape: [1216, 832],
@@ -171,8 +164,14 @@ Opsi image:
   --char-ref <file>   Gambar referensi karakter (Precise Reference)
   --style-ref <file>  Gambar referensi gaya (Precise Reference)
   --outfit-ref <file> Gambar referensi outfit (Precise Reference)
-  --ref-strength <0-1> Kekuatan reference (default: 0.6)
-  --ref-fidelity <0-1> Fidelity reference (default: 0.5)
+  --ref-strength <0-1> Kekuatan reference semua slot (default: 0.6)
+  --ref-fidelity <0-1> Fidelity reference semua slot (default: 0.5, 1 untuk V5)
+  --char-ref-strength <0-1> Kekuatan reference karakter (default: --ref-strength)
+  --style-ref-strength <0-1> Kekuatan reference gaya (default: --ref-strength)
+  --outfit-ref-strength <0-1> Kekuatan reference outfit (default: --ref-strength)
+  --char-ref-fidelity <0-1> Fidelity reference karakter (default: --ref-fidelity)
+  --style-ref-fidelity <0-1> Fidelity reference gaya (default: --ref-fidelity)
+  --outfit-ref-fidelity <0-1> Fidelity reference outfit (default: --ref-fidelity)
   --out <file>        File tujuan (default: output/image-<waktu>.png)
 
 Mode prompt:
@@ -456,13 +455,13 @@ async function imageCommand({ flags, positional }) {
 
   const { sampler, steps, scale, cfgRescale } = resolveSampling(flags);
 
-  const references = resolveReferences(flags);
+  const references = resolveReferences(flags, model);
   if (references.length > 0 && !/^nai-diffusion-(4-5|5)/.test(model)) {
     console.log(`Peringatan: reference hanya didukung model V4.5/V5, model yang dipakai: ${model}.`);
   }
   if (references.length > 0) {
     console.log(
-      `Reference: ${references.map((ref) => ref.type).join(", ")} (strength: ${references[0].strength}, fidelity: ${references[0].fidelity})`,
+      `Reference: ${references.map((ref) => `${ref.type} (${ref.strength}/${ref.fidelity})`).join(", ")}`,
     );
   }
 
@@ -500,7 +499,9 @@ async function renderImages(client, { flags, basePath, ...options }) {
   });
   console.log(`Model: ${options.model} | seed: ${options.seed} | ${options.width}x${options.height}`);
   if (options.references?.length > 0) {
-    console.log(`Reference: ${options.references.map((ref) => ref.type).join(", ")}`);
+    console.log(
+      `Reference: ${options.references.map((ref) => `${ref.type} (${ref.strength}/${ref.fidelity})`).join(", ")}`,
+    );
   }
   console.log(
     `Sampler: ${options.sampler} | steps: ${options.steps} | guidance: ${options.scale} | cfg rescale: ${options.cfgRescale}`,
@@ -626,33 +627,6 @@ function resolveSampling(flags) {
     scale: numberFlag(flags, "scale", envNumber("NOVELAI_SCALE", 5)),
     cfgRescale: numberFlag(flags, "rescale", envNumber("NOVELAI_CFG_RESCALE", 0)),
   };
-}
-
-function loadReferenceImage(value, flagName) {
-  const file = path.resolve(process.cwd(), String(value));
-  if (!fs.existsSync(file)) throw new Error(`File reference --${flagName} tidak ditemukan: ${file}`);
-  const ext = path.extname(file).toLowerCase();
-  if (!REFERENCE_EXTENSIONS.has(ext)) {
-    throw new Error(`File reference --${flagName} harus gambar (${[...REFERENCE_EXTENSIONS].join(", ")}): ${file}`);
-  }
-  return fs.readFileSync(file).toString("base64");
-}
-
-function resolveReferences(flags) {
-  const strength = numberFlag(flags, "ref-strength", envNumber("NOVELAI_REF_STRENGTH", DEFAULT_REF_STRENGTH));
-  const fidelity = numberFlag(flags, "ref-fidelity", envNumber("NOVELAI_REF_FIDELITY", DEFAULT_REF_FIDELITY));
-  for (const [name, value] of [["ref-strength", strength], ["ref-fidelity", fidelity]]) {
-    if (value < 0 || value > 1) throw new Error(`--${name} harus antara 0 dan 1.`);
-  }
-
-  const references = [];
-  for (const [flagName, type] of REFERENCE_SLOTS) {
-    const value = flags[flagName];
-    if (value === undefined) continue;
-    if (value === true) throw new Error(`Opsi --${flagName} butuh path file.`);
-    references.push({ image: loadReferenceImage(value, flagName), type, strength, fidelity });
-  }
-  return references;
 }
 
 function stripConflictingNegativeWeights(styleText, positivePrompt) {
