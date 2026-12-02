@@ -11,3 +11,4 @@ err_raw.txt
 out.txt
 x.startsWith*
 styles/art-style.txt
+styles/*.bak
