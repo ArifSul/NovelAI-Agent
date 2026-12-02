@@ -12,6 +12,20 @@ export class NovelAIError extends Error {
   }
 }
 
+export function buildReferenceParams(references = []) {
+  if (!references.length) return {};
+  return {
+    director_reference_images: references.map((ref) => ref.image),
+    director_reference_descriptions: references.map((ref) => ({
+      caption: { base_caption: ref.type, char_captions: [] },
+      legacy_uc: false,
+    })),
+    director_reference_strength_values: references.map((ref) => ref.strength),
+    director_reference_secondary_strength_values: references.map((ref) => 1 - ref.fidelity),
+    director_reference_information_extracted: references.map(() => 1.0),
+  };
+}
+
 export class NovelAIClient {
   #token;
   #baseUrl;
@@ -71,6 +85,7 @@ export class NovelAIClient {
     seed,
     cfgRescale = 0,
     characterCaptions,
+    references = [],
   } = {}) {
     const isV4 = /^nai-diffusion-[45]/.test(model);
     const captions = characterCaptions?.map((entry) => ({
@@ -96,6 +111,7 @@ export class NovelAIClient {
       cfg_rescale: cfgRescale,
       noise_schedule: "native",
       negative_prompt: negativePrompt,
+      ...buildReferenceParams(references),
       ...(isV4
         ? {
             params_version: model.startsWith("nai-diffusion-5") ? 4 : 3,

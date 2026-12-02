@@ -7,6 +7,16 @@ dan versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 ## [Unreleased]
 
 ### Ditambahkan
+- Reference gambar (Precise Reference) untuk `image`: `--char-ref <file>`,
+  `--style-ref <file>`, `--outfit-ref <file>` (maks. 3 slot, sesuai web UI).
+  Dikirim sebagai Director Reference (`director_reference_images`,
+  `director_reference_descriptions`, `director_reference_strength_values`,
+  `director_reference_secondary_strength_values`,
+  `director_reference_information_extracted`) ke API. `--ref-strength`
+  (default 0.6) dan `--ref-fidelity` (default 0.5, dikirim sebagai
+  `1 - fidelity`) berlaku untuk semua slot; bisa juga via env
+  `NOVELAI_REF_STRENGTH` / `NOVELAI_REF_FIDELITY`. Hanya model V4.5/V5
+  (peringatan bila model lain). Test: `test/references.test.js`.
 - Mode prompt gambar `--mode direct|engineered` (alias `--engineered`).
   - `engineered` mengubah deskripsi bebas (Indonesia) menjadi tag Danbooru
     terstruktur via LLM (`glm-4-6`), lalu merangkai tag, art style, `@alias`,

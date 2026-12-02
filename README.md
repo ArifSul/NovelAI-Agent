@@ -63,6 +63,39 @@ Opsi:
 
 Model yang tersedia bergantung tier langganan. Yang umum: `nai-diffusion-5-full`, `nai-diffusion-5-full-medium` (cepat, 14 steps, tanpa negative prompt), `nai-diffusion-5-curated`, `nai-diffusion-4-5-full`, `nai-diffusion-3`.
 
+## Reference gambar (Precise Reference)
+
+Tiga slot seperti di web UI NovelAI — gambar dikirim sebagai Director Reference
+(`director_reference_*`) ke API. Hanya untuk model V4.5/V5.
+
+```powershell
+# Satu reference: karakter Akito sebagai acuan penampilan
+node src/cli.js image "1girl, street, night" --char-ref akito-clean.png
+
+# Tiga slot sekaligus: karakter + gaya + outfit
+node src/cli.js image "1girl, stage, singing" --char-ref akito-clean.png --style-ref style.png --outfit-ref outfit.png
+
+# Atur kekuatan dan fidelity (0-1, berlaku untuk semua slot)
+node src/cli.js image "1girl, street" --char-ref akito-clean.png --ref-strength 0.56 --ref-fidelity 0.75
+```
+
+| Opsi | Arti | Default |
+| --- | --- | --- |
+| `--char-ref <file>` | gambar referensi karakter | – |
+| `--style-ref <file>` | gambar referensi gaya | – |
+| `--outfit-ref <file>` | gambar referensi outfit | – |
+| `--ref-strength <0-1>` | kekuatan reference (`director_reference_strength_values`) | `0.6` |
+| `--ref-fidelity <0-1>` | fidelity reference (dikirim sebagai `1 - fidelity`) | `0.5` |
+
+Bisa juga diset lewat env: `NOVELAI_REF_STRENGTH`, `NOVELAI_REF_FIDELITY`.
+
+Catatan:
+- File harus gambar (`.png`, `.jpg`, `.jpeg`, `.webp`); dibaca lalu dikirim base64 apa adanya.
+- Nilai strength web UI (slider 0–5) dikonversi ke API (0–1) dengan dibagi 5 — mis. Outfit 2.8 di UI ≈ `--ref-strength 0.56`, Style 2.0 ≈ `0.4`.
+- Tipe `outfit` dikirim sebagai `base_caption: "outfit"`; dokumentasi API publik hanya
+  mencantumkan `character`/`style`/`character&style`, jadi kalau API menolak tipe
+  `outfit`, ganti slot outfit ke tipe `character` (tetap mengekstrak pakaian).
+
 ## Mode prompt: direct vs engineered
 
 Secara default (`--mode direct`) prompt dikirim apa adanya sebagai tag. Dengan `--mode engineered` (atau `--engineered`), deskripsimu **diubah dulu jadi tag Danbooru** yang rapi oleh LLM, lalu dirangkai bersama style dan `@alias`:
